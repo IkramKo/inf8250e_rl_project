@@ -1,0 +1,28 @@
+{
+  "name": "rl_project",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  "initializeCommand": "mkdir -p shared",
+  "workspaceMount": "source=rl_project,target=/workspace,type=volume",
+  "workspaceFolder": "/workspace",
+  "containerUser": "vscode",
+  "remoteUser": "vscode",
+  "updateRemoteUserUID": false,
+  "runArgs": [
+    "--name=rl_project",
+    "--userns=keep-id",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges"
+  ],
+  "mounts": [
+    "source=${localWorkspaceFolder}/shared,target=/workspace/shared,type=bind"
+  ],
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python", "ms-toolsai.jupyter"],
+      "settings": {"python.defaultInterpreterPath": "/usr/local/bin/python"}
+    }
+  }
+}
