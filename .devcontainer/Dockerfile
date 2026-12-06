@@ -7,6 +7,11 @@ ARG USER_GID=$USER_UID
 RUN groupadd --gid $USER_GID $USERNAME \
     && useradd --uid $USER_UID --gid $USER_GID -m -s /bin/bash $USERNAME
 
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git \
+    openssh-client \
+    && rm -rf /var/lib/apt/lists/*
+
 # CPU-only torch (no GPU needed, avoids multi-GB CUDA wheels)
 RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu \
     "torch==2.7.1"
