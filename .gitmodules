@@ -1,3 +1,4 @@
 [submodule "CybORG_plus_plus"]
 	path = CybORG_plus_plus
 	url = https://github.com/alan-turing-institute/CybORG_plus_plus.git
+	ignore = untracked
