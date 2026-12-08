@@ -35,6 +35,10 @@ class RunLogger:
         const           exploration parameter held at one fixed value for the whole run,
                         including after the attacker switch (so our baseline).
 
+        no_switch       control run: same as const, but the attacker never changes (it trains against
+                        one attacker for the whole run). Gives the noise level against which the
+                        drop at the switch is compared.
+
         known_switch    at the known attacker switch, the exploration parameter is raised to
                         boost_value for boost_duration steps, then returned to its base value.
                         Needs the switch time, so it is an upper bound, not deployable; we should mention this in the paper.
@@ -50,7 +54,7 @@ class RunLogger:
                  moving_average_window=20, timestamp=None):
         """
         :param learner (str): "ppo" or "dqn".
-        :param condition (str): "const", "known_switch", "trigger" or "restart".
+        :param condition (str): "const", "no_switch", "known_switch", "trigger" or "restart".
         :param seed (int).
         :param root (str): logs folder.
         :param config (dict or None): run config, saved in the config json.
