@@ -4,7 +4,7 @@ import os
 import tempfile
 import unittest
 
-from experiments.run_logger import RunLogger, COLUMNS
+from experiments.utils.run_logger import RunLogger, COLUMNS
 
 TIMESTAMP = "20261207_000000"
 
