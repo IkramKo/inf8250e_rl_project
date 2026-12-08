@@ -167,6 +167,7 @@ def parse_args():
     parser.add_argument("--total-steps", type=int, default=20_000)
     parser.add_argument("--eval-every", type=int, default=2_000)
     parser.add_argument("--eval-episodes", type=int, default=10)
+    parser.add_argument("--eval-seed", type=int, default=12345, help="shared by ALL runs (PPO and DQN)")
     parser.add_argument("--epsilon", type=float, default=0.05, help="base epsilon (placeholder, set in the pilot)")
     parser.add_argument("--boost-epsilon", type=float, default=0.5, help="epsilon during a boost (placeholder)")
     parser.add_argument("--boost-steps", type=int, default=2_000, help="boost duration in steps (placeholder)")
@@ -203,7 +204,7 @@ def main():
     with RunLogger("dqn", args.condition, args.seed, root=args.root, config=config,
                    description=args.description) as run_logger:
         callback = EvalLogCallback(run_logger, env, attacker, args.eval_every, args.eval_episodes,
-                                   eval_seed=10_000 + args.seed, controller=controller,
+                                   eval_seed=args.eval_seed, controller=controller,
                                    condition=args.condition, restart_every=args.restart_every,
                                    switch_step=args.switch_step, switch_to=switch_to)
         model.learn(total_timesteps=args.total_steps, callback=callback)
