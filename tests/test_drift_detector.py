@@ -5,7 +5,7 @@ Returns are simulated with the scale of our environment: mean around -500, stand
 import random
 import unittest
 
-from experiments.drift_detector import PageHinkley
+from experiments.utils.drift_detector import PageHinkley
 
 
 def make_detector():
