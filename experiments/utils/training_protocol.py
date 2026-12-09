@@ -1,12 +1,13 @@
 """
-Exploration controller and evaluation/logging callback shared by the PPO and DQN training scripts, 
-so both run the exact same protocol.
+Exploration controller and evaluation/logging callback shared by the PPO and DQN training scripts, so both
+run the exact same protocol.
 
 Convention for the csv: a row at step t describes the state BEFORE any decision taken at step t
 (so the row at the switch step still has the old attacker, and the row at a boost's first step has
 boost_active=0).
 """
 from stable_baselines3.common.callbacks import BaseCallback
+
 from env.cyborg_env import Attacker, evaluate, swap_attacker
 
 
@@ -44,7 +45,8 @@ class ExplorationController:
 class EvalLogCallback(BaseCallback):
     """
     Every `eval_every` training steps (and once at step 0), evaluates the greedy policy against both
-    attackers and writes one row in the csv. Also feeds each finished training episode's return to the logger.
+    attackers and writes one row in the csv. Also logs each finished training episode's return
+    (episodes file and moving average).
 
     Attacker switch: once `switch_step` is reached, the attacker is replaced at the end of the current
     training episode (swap_attacker must only be called between episodes). The planned step and the actual
@@ -54,11 +56,16 @@ class EvalLogCallback(BaseCallback):
     apply_value: optional function called with the new exploration value whenever it changes (a boost
     starts or ends). DQN does not need it (its epsilon schedule reads controller.value at every step).
     PPO needs it, because ent_coef is a plain attribute: apply_value=lambda value: setattr(model, "ent_coef", value).
+
+    Condition "trigger": a change detector (e.g. Page-Hinkley) is fed each finished training episode's return,
+    and an alarm starts a boost. The detector is not fed during a boost, nor before `detector_start_step`
+    (to skip the early learning phase). Other conditions do not use a detector: it is calibrated offline
+    from the logged episode returns.
     """
 
     def __init__(self, run_logger, env, attacker, eval_every, eval_episodes, eval_seed,
                  controller, condition, restart_every=None, switch_step=None, switch_to=None,
-                 apply_value=None):
+                 apply_value=None, detector=None, detector_start_step=0):
         super().__init__()
         # Not named `logger`: BaseCallback already has an attribute with that name (SB3's own logger).
         self.run_logger = run_logger
@@ -74,6 +81,10 @@ class EvalLogCallback(BaseCallback):
         self.eval_episodes = eval_episodes
         self.eval_seed = eval_seed
         self.apply_value = apply_value
+        self.detector = detector
+        self.detector_start_step = detector_start_step
+        if condition == "trigger" and detector is None:
+            raise ValueError("condition trigger needs a detector")
 
     def _greedy_policy(self, obs):
         action, _ = self.model.predict(obs, deterministic=True)  # deterministic=True: no exploration
@@ -105,7 +116,9 @@ class EvalLogCallback(BaseCallback):
         # Monitor puts an "episode" entry in info when an episode ends.
         for info in self.locals["infos"]:
             if "episode" in info:
-                self.run_logger.add_train_return(info["episode"]["r"])
+                episode_return = info["episode"]["r"]
+                self.run_logger.log_episode(self.num_timesteps, episode_return)
+                self._feed_detector(episode_return)
         if self.num_timesteps % self.eval_every == 0:
             self._evaluate_and_log()  # done before the switch, so this row is still labelled with the old attacker
         if self.controller.maybe_end_boost(self.num_timesteps):
@@ -117,6 +130,19 @@ class EvalLogCallback(BaseCallback):
                 and self.num_timesteps >= self.switch_step and self.locals["dones"][0]):
             self._switch_attacker()
         return True
+
+    def _feed_detector(self, episode_return):
+        """
+        Trigger condition only: feeds one training episode's return to the detector, and starts a boost on an alarm.
+        The detector is not fed during a boost (boosted returns are not representative) nor before detector_start_step.
+        :param episode_return (float).
+        :return: None
+        """
+        if self.condition != "trigger" or self.controller.active or self.num_timesteps < self.detector_start_step:
+            return
+        if self.detector.update(episode_return):
+            self.run_logger.event(self.num_timesteps, "detector_alarm", episode_return=float(episode_return))
+            self._start_boost("trigger")
 
     def _start_boost(self, reason):
         self.controller.start_boost(self.num_timesteps)

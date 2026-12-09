@@ -14,12 +14,15 @@ COLUMNS = ["step", "attacker", "eval_return_bline", "eval_return_meander",
            "explore_param",  # PPO: ent_coef, DQN: epsilon
            "boost_active"]
 
+EPISODE_COLUMNS = ["step", "episode_return"]
+
 
 class RunLogger:
     """
     One logger per run. Writes, in {root}/{learner}/{condition}/ (or {root}/{learner}/{tag}/{condition}/ if a tag is given):
       seed_{seed}_{timestamp}.csv           one row per evaluation point
-      seed_{seed}_{timestamp}_events.jsonl  switch, trigger and boost events
+      seed_{seed}_{timestamp}_episodes.csv  one row per finished training episode (step, return)
+      seed_{seed}_{timestamp}_events.jsonl  switch, detector alarm and boost events
       seed_{seed}_{timestamp}_config.json   learner, condition, seed, tag, description, start time, config
 
     Terms used in the logs:
@@ -30,7 +33,7 @@ class RunLogger:
                   as one row of the csv.
 
       event       a one-off moment in the run, written as one line of the events file: the
-                  attacker switch (with the actual step it happened), a detector trigger, the
+                  attacker switch (with the actual step it happened), a detector alarm, the
                   start or end of an exploration boost.
     """
 
@@ -38,11 +41,17 @@ class RunLogger:
     """
     Conditions (how exploration is handled over a run):
         const           exploration parameter held at one fixed value for the whole run,
-                        including after the attacker switch (so our baseline).
+                        including after the attacker switch. The reference that the boost
+                        conditions (known_switch, trigger, restart) are compared against.
 
-        no_switch       control run: same as const, but the attacker never changes (it trains against
-                        one attacker for the whole run). Gives the noise level against which the
-                        drop at the switch is compared.
+        no_switch       control run for the noise: same as const, but the attacker never
+                        changes (it trains against one attacker for the whole run). Gives the
+                        noise level against which the drop at the switch is compared.
+
+        no_switch_meander
+                        same as no_switch, but trained against meander for the whole run. Optional
+                        reference: how well an agent trained on meander does against meander (the
+                        recovery target).
 
         known_switch    at the known attacker switch, the exploration parameter is raised to
                         boost_value for boost_duration steps, then returned to its base value.
@@ -59,7 +68,7 @@ class RunLogger:
                  moving_average_window=20, timestamp=None, tag=None):
         """
         :param learner (str): "ppo" or "dqn".
-        :param condition (str): "const", "no_switch", "known_switch", "trigger" or "restart".
+        :param condition (str): "const", "no_switch", "no_switch_meander", "known_switch", "trigger" or "restart".
         :param seed (int).
         :param root (str or None): logs folder. None = results/logs at the project root, whichever folder the script is launched from.
         :param config (dict or None): run config, saved in the config json.
@@ -78,12 +87,17 @@ class RunLogger:
 
         base = os.path.join(run_dir, f"seed_{seed}_{timestamp}")
         self.csv_path = base + ".csv"
+        self.episodes_path = base + "_episodes.csv"
         self.events_path = base + "_events.jsonl"
         self.config_path = base + "_config.json"
         self._csv_file = open(self.csv_path, "x", newline="")  # "x": raises FileExistsError if it exists
         self._writer = csv.writer(self._csv_file)
         self._writer.writerow(COLUMNS)
         self._csv_file.flush()
+        self._episodes_file = open(self.episodes_path, "x", newline="")
+        self._episodes_writer = csv.writer(self._episodes_file)
+        self._episodes_writer.writerow(EPISODE_COLUMNS)
+        self._episodes_file.flush()
         self._events_file = open(self.events_path, "w")
         self._train_returns = deque(maxlen=moving_average_window)
 
@@ -102,11 +116,23 @@ class RunLogger:
 
     def add_train_return(self, episode_return):
         """
-        Call once per finished training episode.
+        Adds one finished training episode to the moving average (without writing it in the episodes file).
         :param episode_return (float).
         :return: None
         """
         self._train_returns.append(episode_return)
+
+    def log_episode(self, step, episode_return):
+        """
+        Call once per finished training episode: writes it in the episodes file (for offline analysis,
+        e.g. replaying a change detector with other parameters) and adds it to the moving average.
+        :param step (int): training steps so far.
+        :param episode_return (float).
+        :return: None
+        """
+        self._episodes_writer.writerow([step, episode_return])
+        self._episodes_file.flush()
+        self.add_train_return(episode_return)
 
     def train_return_moving_average(self):
         """
@@ -143,7 +169,7 @@ class RunLogger:
         """
         Write one event line, e.g. event(500000, "switch", actual_step=500043).
         :param step (int).
-        :param name (str): "switch", "trigger", "boost_start", "boost_end", ...
+        :param name (str): "switch", "detector_alarm", "boost_start", "boost_end", ...
         :param details: extra fields, must be JSON-serializable.
         :return: None
         """
@@ -152,6 +178,7 @@ class RunLogger:
 
     def close(self):
         self._csv_file.close()
+        self._episodes_file.close()
         self._events_file.close()
 
     def __enter__(self):
