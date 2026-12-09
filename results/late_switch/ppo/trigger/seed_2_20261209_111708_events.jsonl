@@ -1,0 +1,4 @@
+{"step": 40000, "name": "switch", "actual_step": 40000, "from_attacker": "bline", "to_attacker": "meander"}
+{"step": 40500, "name": "detector_alarm", "episode_return": -552.4}
+{"step": 40500, "name": "boost_start", "reason": "trigger", "boost_value": 0.05, "boost_steps": 2000}
+{"step": 42500, "name": "boost_end"}

@@ -2,8 +2,9 @@
 PPO defender (stable-baselines3) against a scripted attacker in MiniCAGE.
 
 Same conditions and protocol as train_dqn.py: "const", "no_switch" / "no_switch_meander" (control runs, the
-attacker never changes), "known_switch" (boost at the known switch) and "restart" (periodic boost), with an
-optional attacker switch mid-training. The "trigger" condition comes later.
+attacker never changes), "known_switch" (boost at the known switch), "restart" (periodic boost) and "trigger"
+(boost when a Page-Hinkley change detector fires on the training episode returns), with an optional attacker
+switch mid-training.
 Run from the project root:
     python -m experiments.learners.train_ppo --total-steps 5000 --eval-every 1000 --eval-episodes 3 --root /tmp/ppo_smoke
 
@@ -18,7 +19,7 @@ How exploration is controlled:
     on behavior is gradual. For that reason `boost_steps` must be a multiple of `n_steps`: then exactly
     boost_steps / n_steps updates see the boost.
 
-The evaluation, logging, attacker switch and boost logic are shared with DQN, in
+The evaluation, logging, attacker switch, change detector and boost logic are shared with DQN, in
 experiments/utils/training_protocol.py (including the csv convention).
 """
 import argparse
@@ -27,6 +28,7 @@ from stable_baselines3 import PPO
 from stable_baselines3.common.monitor import Monitor
 
 from env.cyborg_env import Attacker, build_env, seed_everything
+from experiments.utils.drift_detector import PageHinkley
 from experiments.utils.run_logger import RunLogger
 from experiments.utils.training_protocol import EvalLogCallback, ExplorationController
 
@@ -47,7 +49,7 @@ PPO_KWARGS = dict(
 def parse_args():
     parser = argparse.ArgumentParser()
     parser.add_argument("--condition", default="const",
-                        choices=["const", "no_switch", "no_switch_meander", "known_switch", "restart"])
+                        choices=["const", "no_switch", "no_switch_meander", "known_switch", "restart", "trigger"])
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--attacker", default="bline", choices=[a.value for a in Attacker])
     parser.add_argument("--switch-to", default="meander", choices=[a.value for a in Attacker])
@@ -63,6 +65,13 @@ def parse_args():
                         help="boost duration in steps, must be a multiple of n_steps (placeholder)")
     parser.add_argument("--restart-every", type=int, default=None,
                         help="restart condition only: a boost every N steps (avoid multiples/coincidences with the switch)")
+    parser.add_argument("--detector-delta", type=float, default=None,
+                        help="trigger condition only: Page-Hinkley tolerance (from the offline calibration)")
+    parser.add_argument("--detector-threshold", type=float, default=None,
+                        help="trigger condition only: Page-Hinkley alarm threshold (from the offline calibration)")
+    parser.add_argument("--detector-start-step", type=int, default=0,
+                        help="trigger condition only: episodes before this training step are not fed to the detector "
+                             "(skips the learning transient)")
     parser.add_argument("--root", default=None, help="logs folder (default: results/logs at the project root)")
     parser.add_argument("--tag", default=None,
                         help="extra folder level between learner and condition, e.g. pilot_test (pilots only)")
@@ -88,6 +97,12 @@ def main():
         raise ValueError("--condition restart needs --restart-every")
     if args.condition == "restart" and args.switch_step is not None and args.switch_step % args.restart_every == 0:
         print("WARNING: the switch coincides with a periodic restart, so this run is equivalent to known_switch")
+    if args.condition == "trigger" and args.switch_step is None:
+        raise ValueError("--condition trigger needs --switch-step (the detector has to detect something)")
+    if args.condition == "trigger" and (args.detector_delta is None or args.detector_threshold is None):
+        raise ValueError("--condition trigger needs --detector-delta and --detector-threshold")
+    if args.condition != "trigger" and (args.detector_delta is not None or args.detector_threshold is not None):
+        raise ValueError("--detector-delta and --detector-threshold are only for --condition trigger")
     if args.boost_steps % PPO_KWARGS["n_steps"] != 0:
         raise ValueError(f"--boost-steps must be a multiple of n_steps ({PPO_KWARGS['n_steps']}): "
                          "PPO only reads ent_coef at each update")
@@ -95,6 +110,7 @@ def main():
 
     env = Monitor(build_env(attacker))
     controller = ExplorationController(args.ent_coef, args.boost_ent_coef, args.boost_steps)
+    detector = PageHinkley(args.detector_delta, args.detector_threshold) if args.condition == "trigger" else None
     model = PPO("MlpPolicy", env, seed=args.seed, device="cpu", verbose=0,
                 ent_coef=controller.value, **PPO_KWARGS)
 
@@ -105,7 +121,8 @@ def main():
                                    eval_seed=args.eval_seed, controller=controller,
                                    condition=args.condition, restart_every=args.restart_every,
                                    switch_step=args.switch_step, switch_to=switch_to,
-                                   apply_value=lambda value: setattr(model, "ent_coef", value))
+                                   apply_value=lambda value: setattr(model, "ent_coef", value),
+                                   detector=detector, detector_start_step=args.detector_start_step)
         model.learn(total_timesteps=args.total_steps, callback=callback)
 
 

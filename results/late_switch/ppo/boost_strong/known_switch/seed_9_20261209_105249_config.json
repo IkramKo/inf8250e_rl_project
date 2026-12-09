@@ -1,0 +1,41 @@
+{
+  "learner": "ppo",
+  "condition": "known_switch",
+  "seed": 9,
+  "tag": "boost_strong",
+  "description": "stronger boost: ent_coef 0.2 for 5000 steps",
+  "started_at": "2026-12-09T10:52:49",
+  "config": {
+    "condition": "known_switch",
+    "seed": 9,
+    "attacker": "bline",
+    "switch_to": "meander",
+    "switch_step": 40000,
+    "total_steps": 80000,
+    "eval_every": 1000,
+    "eval_episodes": 5,
+    "eval_seed": 12345,
+    "ent_coef": 0.0,
+    "boost_ent_coef": 0.2,
+    "boost_steps": 5000,
+    "restart_every": null,
+    "root": "results/late_switch",
+    "tag": "boost_strong",
+    "description": "stronger boost: ent_coef 0.2 for 5000 steps",
+    "ppo_kwargs": {
+      "learning_rate": 0.0003,
+      "n_steps": 1000,
+      "batch_size": 100,
+      "n_epochs": 10,
+      "gamma": 0.99,
+      "gae_lambda": 0.95,
+      "clip_range": 0.2,
+      "policy_kwargs": {
+        "net_arch": [
+          64,
+          64
+        ]
+      }
+    }
+  }
+}

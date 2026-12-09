@@ -1,0 +1,41 @@
+{
+  "learner": "ppo",
+  "condition": "restart",
+  "seed": 0,
+  "tag": null,
+  "description": "",
+  "started_at": "2026-12-09T05:06:11",
+  "config": {
+    "condition": "restart",
+    "seed": 0,
+    "attacker": "bline",
+    "switch_to": "meander",
+    "switch_step": 20000,
+    "total_steps": 60000,
+    "eval_every": 1000,
+    "eval_episodes": 5,
+    "eval_seed": 12345,
+    "ent_coef": 0.0,
+    "boost_ent_coef": 0.05,
+    "boost_steps": 2000,
+    "restart_every": 15000,
+    "root": null,
+    "tag": null,
+    "description": "",
+    "ppo_kwargs": {
+      "learning_rate": 0.0003,
+      "n_steps": 1000,
+      "batch_size": 100,
+      "n_epochs": 10,
+      "gamma": 0.99,
+      "gae_lambda": 0.95,
+      "clip_range": 0.2,
+      "policy_kwargs": {
+        "net_arch": [
+          64,
+          64
+        ]
+      }
+    }
+  }
+}

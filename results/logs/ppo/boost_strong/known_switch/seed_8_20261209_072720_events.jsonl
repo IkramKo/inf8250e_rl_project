@@ -1,0 +1,3 @@
+{"step": 20000, "name": "switch", "actual_step": 20000, "from_attacker": "bline", "to_attacker": "meander"}
+{"step": 20000, "name": "boost_start", "reason": "known_switch", "boost_value": 0.2, "boost_steps": 5000}
+{"step": 25000, "name": "boost_end"}
