@@ -7,6 +7,8 @@ optional attacker switch mid-training. The "trigger" condition comes later.
 Run from the project root:
     python -m experiments.learners.train_ppo --total-steps 5000 --eval-every 1000 --eval-episodes 3 --root /tmp/ppo_smoke
 
+Where the logs go (final runs, pilots, smoke tests): see the README.
+
 How exploration is controlled:
     The exploration parameter of PPO is the entropy coefficient `ent_coef`: the weight of the entropy bonus in
     the loss. A larger value pushes the policy toward more random actions. A "boost" temporarily raises it to
@@ -61,7 +63,7 @@ def parse_args():
                         help="boost duration in steps, must be a multiple of n_steps (placeholder)")
     parser.add_argument("--restart-every", type=int, default=None,
                         help="restart condition only: a boost every N steps (avoid multiples/coincidences with the switch)")
-    parser.add_argument("--root", default="results/logs")
+    parser.add_argument("--root", default=None, help="logs folder (default: results/logs at the project root)")
     parser.add_argument("--tag", default=None,
                         help="extra folder level between learner and condition, e.g. pilot_test (pilots only)")
     parser.add_argument("--description", default="")
