@@ -2,8 +2,8 @@
 DQN defender (stable-baselines3) against a scripted attacker in MiniCAGE.
 
 Conditions: "const", "no_switch" / "no_switch_meander" (control runs, the attacker never changes),
-"known_switch" (boost at the known switch) and "restart" (periodic boost), with an optional attacker switch
-mid-training. The "trigger" condition comes later.
+"known_switch" (boost at the known switch), "trigger" (boost when a change detector fires) and "restart"
+(periodic boost), with an optional attacker switch mid-training.
 Run from the project root:
     python -m experiments.learners.train_dqn --total-steps 5000 --eval-every 1000 --eval-episodes 3 --root /tmp/dqn_smoke
 
@@ -16,6 +16,9 @@ How exploration is controlled:
     For "const" it is a fixed value. A "boost" temporarily raises epsilon to `boost_epsilon` for `boost_steps`
     training steps, then goes back to the base value:
       - known_switch: one boost, starting when the attacker is switched (needs to know the switch).
+      - trigger:      one boost each time the Page-Hinkley detector signals a drop in the training episode
+                      returns (does not need to know the switch). The detector parameters are calibrated offline
+                      from logged runs (--detector-delta, --detector-threshold).
       - restart:      one boost every `restart_every` steps (does not need to know the switch).
 
 The evaluation, logging, attacker switch and boost logic are shared with PPO, in
@@ -27,6 +30,7 @@ from stable_baselines3 import DQN
 from stable_baselines3.common.monitor import Monitor
 
 from env.cyborg_env import Attacker, build_env, seed_everything
+from experiments.utils.drift_detector import PageHinkley
 from experiments.utils.run_logger import RunLogger
 from experiments.utils.training_protocol import EvalLogCallback, ExplorationController
 
@@ -45,7 +49,7 @@ DQN_KWARGS = dict(
 def parse_args():
     parser = argparse.ArgumentParser()
     parser.add_argument("--condition", default="const",
-                        choices=["const", "no_switch", "no_switch_meander", "known_switch", "restart"])
+                        choices=["const", "no_switch", "no_switch_meander", "known_switch", "trigger", "restart"])
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--attacker", default="bline", choices=[a.value for a in Attacker])
     parser.add_argument("--switch-to", default="meander", choices=[a.value for a in Attacker])
@@ -60,6 +64,10 @@ def parse_args():
     parser.add_argument("--boost-steps", type=int, default=2_000, help="boost duration in steps (placeholder)")
     parser.add_argument("--restart-every", type=int, default=None,
                         help="restart condition only: a boost every N steps (avoid multiples/coincidences with the switch)")
+    parser.add_argument("--detector-delta", type=float, default=None, help="trigger only: Page-Hinkley delta")
+    parser.add_argument("--detector-threshold", type=float, default=None, help="trigger only: Page-Hinkley threshold")
+    parser.add_argument("--detector-start-step", type=int, default=0,
+                        help="trigger only: the detector ignores training episodes before this step (learning transient)")
     parser.add_argument("--root", default=None, help="logs folder (default: results/logs at the project root)")
     parser.add_argument("--tag", default=None,
                         help="extra folder level between learner and condition, e.g. pilot_test (pilots only)")
@@ -81,6 +89,9 @@ def main():
         raise ValueError("--condition no_switch_meander needs --attacker meander")
     if args.condition == "known_switch" and args.switch_step is None:
         raise ValueError("--condition known_switch needs --switch-step")
+    if args.condition == "trigger" and (args.switch_step is None or args.detector_delta is None
+                                        or args.detector_threshold is None):
+        raise ValueError("--condition trigger needs --switch-step, --detector-delta and --detector-threshold")
     if args.condition == "restart" and args.restart_every is None:
         raise ValueError("--condition restart needs --restart-every")
     if args.condition == "restart" and args.switch_step is not None and args.switch_step % args.restart_every == 0:
@@ -96,13 +107,16 @@ def main():
     model.exploration_schedule = lambda progress_remaining: controller.value
     model.exploration_rate = controller.value  # SB3 only refreshes it after the first step
 
+    detector = PageHinkley(args.detector_delta, args.detector_threshold) if args.condition == "trigger" else None
+
     config = {**vars(args), "dqn_kwargs": DQN_KWARGS}
     with RunLogger("dqn", args.condition, args.seed, root=args.root, config=config,
                    description=args.description, tag=args.tag) as run_logger:
         callback = EvalLogCallback(run_logger, env, attacker, args.eval_every, args.eval_episodes,
                                    eval_seed=args.eval_seed, controller=controller,
                                    condition=args.condition, restart_every=args.restart_every,
-                                   switch_step=args.switch_step, switch_to=switch_to)
+                                   switch_step=args.switch_step, switch_to=switch_to,
+                                   detector=detector, detector_start_step=args.detector_start_step)
         model.learn(total_timesteps=args.total_steps, callback=callback)
 
 

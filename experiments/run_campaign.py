@@ -1,14 +1,15 @@
 """
-Runs experiments.train_dqn for every (condition, seed) pair, several runs at the same time.
+Runs experiments.learners.train_dqn for every (condition, seed) pair, several runs at the same time.
 
 Run from the project root. Every option this script does not know is passed unchanged to train_dqn.
 Example (pilot: no switch, trained against B-Line only):
-    python -m experiments.run_campaign --conditions const --seeds 0 1 2 --workers 6 \
-        --attacker bline --total-steps 200000 --eval-every 5000 --eval-episodes 20 --root results/pilot/bline
+    python -m experiments.run_campaign --conditions no_switch --seeds 0 1 2 --workers 6 \
+        --attacker bline --total-steps 200000 --eval-every 5000 --eval-episodes 20 --root results/pilot --tag bline_only
 
 Each run is a separate process limited to ONE cpu thread, otherwise parallel runs fight over the cores
 (torch uses several threads per process by default).
-The per-run output (csv / events / config) goes in --root as usual; the console of each run is discarded.
+The per-run output (csv / episodes / events / config) goes in --root as usual (see the README); the console
+of each run is discarded.
 """
 import argparse
 import os
@@ -19,7 +20,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 
 def run_one(condition, seed, extra):
-    cmd = [sys.executable, "-m", "experiments.train_dqn", "--condition", condition, "--seed", str(seed), *extra]
+    cmd = [sys.executable, "-m", "experiments.learners.train_dqn",
+           "--condition", condition, "--seed", str(seed), *extra]
     env = {**os.environ, "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
     start = time.time()
     result = subprocess.run(cmd, env=env, capture_output=True, text=True)
