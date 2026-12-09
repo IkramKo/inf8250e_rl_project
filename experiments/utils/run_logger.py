@@ -3,6 +3,11 @@ import json
 import os
 from collections import deque
 from datetime import datetime
+from pathlib import Path
+
+# this file is <project>/experiments/utils/run_logger.py, so the project root is 2 folders above `experiments`
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_LOGS_ROOT = PROJECT_ROOT / "results" / "logs"
 
 COLUMNS = ["step", "attacker", "eval_return_bline", "eval_return_meander",
            "train_return_moving_average",
@@ -12,10 +17,10 @@ COLUMNS = ["step", "attacker", "eval_return_bline", "eval_return_meander",
 
 class RunLogger:
     """
-    One logger per run. Writes, in results/logs/{learner}/{condition}/:
+    One logger per run. Writes, in {root}/{learner}/{condition}/ (or {root}/{learner}/{tag}/{condition}/ if a tag is given):
       seed{seed}_{timestamp}.csv           one row per evaluation point
       seed{seed}_{timestamp}_events.jsonl  switch, trigger and boost events
-      seed{seed}_{timestamp}_config.json   learner, condition, seed, description, start time, config
+      seed{seed}_{timestamp}_config.json   learner, condition, seed, tag, description, start time, config
 
     Terms used in the logs:
       evaluation  a periodic check, every `eval_every` training steps, which evaluates the current
@@ -33,13 +38,11 @@ class RunLogger:
     """
     Conditions (how exploration is handled over a run):
         const           exploration parameter held at one fixed value for the whole run,
-                        including after the attacker switch. The reference that the boost
-                        conditions (known_switch, trigger, restart) are compared against.
+                        including after the attacker switch (so our baseline).
 
-        no_switch       control run for the noise: same as const, but the attacker never
-                        changes. It trains against one attacker for the whole run, so bline 
-                        if we stick to the bline --> meander direction,as bline is the init defender.
-                        Gives the noise level against which the drop at the switch is compared.
+        no_switch       control run: same as const, but the attacker never changes (it trains against
+                        one attacker for the whole run). Gives the noise level against which the
+                        drop at the switch is compared.
 
         known_switch    at the known attacker switch, the exploration parameter is raised to
                         boost_value for boost_duration steps, then returned to its base value.
@@ -52,20 +55,23 @@ class RunLogger:
                         with the switch (the interval is a hyperparameter).
     """
 
-    def __init__(self, learner, condition, seed, root="results/logs", config=None, description="",
-                 moving_average_window=20, timestamp=None):
+    def __init__(self, learner, condition, seed, root=None, config=None, description="",
+                 moving_average_window=20, timestamp=None, tag=None):
         """
         :param learner (str): "ppo" or "dqn".
         :param condition (str): "const", "no_switch", "known_switch", "trigger" or "restart".
         :param seed (int).
-        :param root (str): logs folder.
+        :param root (str or None): logs folder. None = results/logs at the project root, whichever folder the script is launched from.
         :param config (dict or None): run config, saved in the config json.
         :param description (str): free text to tell configs apart (e.g. "epsilon 0.3 pilot").
         :param moving_average_window (int): number of training episodes in the moving average (for a smoother curve in the graph, like in hw2).
         :param timestamp (str or None): "YYYYmmdd_HHMMSS" in the file names by default.
+        :param tag (str or None): optional extra folder between learner and condition (e.g. "pilot_test"), to keep pilot runs apart from the final ones. None for final runs.
         :return: None
         """
-        run_dir = os.path.join(root, learner, condition)
+        if root is None:
+            root = DEFAULT_LOGS_ROOT
+        run_dir = os.path.join(root, learner, *([tag] if tag else []), condition)
         os.makedirs(run_dir, exist_ok=True)
         if timestamp is None:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -85,6 +91,7 @@ class RunLogger:
             "learner": learner,
             "condition": condition,
             "seed": seed,
+            "tag": tag,
             "description": description,
             "started_at": datetime.now().isoformat(timespec="seconds"),
             "config": config,
