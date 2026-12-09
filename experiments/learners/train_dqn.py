@@ -7,6 +7,8 @@ mid-training. The "trigger" condition comes later.
 Run from the project root:
     python -m experiments.learners.train_dqn --total-steps 5000 --eval-every 1000 --eval-episodes 3 --root /tmp/dqn_smoke
 
+Where the logs go (final runs, pilots, smoke tests): see the README.
+
 How exploration is controlled:
     SB3's DQN recomputes `model.exploration_rate` (epsilon) at every step from
     `model.exploration_schedule(progress_remaining)`. We replace that schedule by our own function,
@@ -58,7 +60,9 @@ def parse_args():
     parser.add_argument("--boost-steps", type=int, default=2_000, help="boost duration in steps (placeholder)")
     parser.add_argument("--restart-every", type=int, default=None,
                         help="restart condition only: a boost every N steps (avoid multiples/coincidences with the switch)")
-    parser.add_argument("--root", default="results/logs")
+    parser.add_argument("--root", default=None, help="logs folder (default: results/logs at the project root)")
+    parser.add_argument("--tag", default=None,
+                        help="extra folder level between learner and condition, e.g. pilot_test (pilots only)")
     parser.add_argument("--description", default="")
     return parser.parse_args()
 
@@ -81,7 +85,7 @@ def main():
         raise ValueError("--condition restart needs --restart-every")
     if args.condition == "restart" and args.switch_step is not None and args.switch_step % args.restart_every == 0:
         print("WARNING: the switch coincides with a periodic restart, so this run is equivalent to known_switch")
-        
+
     seed_everything(args.seed)
 
     env = Monitor(build_env(attacker))
@@ -94,7 +98,7 @@ def main():
 
     config = {**vars(args), "dqn_kwargs": DQN_KWARGS}
     with RunLogger("dqn", args.condition, args.seed, root=args.root, config=config,
-                   description=args.description) as run_logger:
+                   description=args.description, tag=args.tag) as run_logger:
         callback = EvalLogCallback(run_logger, env, attacker, args.eval_every, args.eval_episodes,
                                    eval_seed=args.eval_seed, controller=controller,
                                    condition=args.condition, restart_every=args.restart_every,
