@@ -18,9 +18,9 @@ COLUMNS = ["step", "attacker", "eval_return_bline", "eval_return_meander",
 class RunLogger:
     """
     One logger per run. Writes, in {root}/{learner}/{condition}/ (or {root}/{learner}/{tag}/{condition}/ if a tag is given):
-      seed{seed}_{timestamp}.csv           one row per evaluation point
-      seed{seed}_{timestamp}_events.jsonl  switch, trigger and boost events
-      seed{seed}_{timestamp}_config.json   learner, condition, seed, tag, description, start time, config
+      seed_{seed}_{timestamp}.csv           one row per evaluation point
+      seed_{seed}_{timestamp}_events.jsonl  switch, trigger and boost events
+      seed_{seed}_{timestamp}_config.json   learner, condition, seed, tag, description, start time, config
 
     Terms used in the logs:
       evaluation  a periodic check, every `eval_every` training steps, which evaluates the current
@@ -76,7 +76,7 @@ class RunLogger:
         if timestamp is None:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
-        base = os.path.join(run_dir, f"seed{seed}_{timestamp}")
+        base = os.path.join(run_dir, f"seed_{seed}_{timestamp}")
         self.csv_path = base + ".csv"
         self.events_path = base + "_events.jsonl"
         self.config_path = base + "_config.json"
