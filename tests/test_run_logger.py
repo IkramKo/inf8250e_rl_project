@@ -33,7 +33,7 @@ class TestRunLogger(unittest.TestCase):
     def test_header_is_written_immediately(self):
         logger = self.make_logger()
         logger.close()
-        rows = self.read_csv(os.path.join(self.run_folder(), f"seed3_{TIMESTAMP}.csv"))
+        rows = self.read_csv(os.path.join(self.run_folder(), f"seed_3_{TIMESTAMP}.csv"))
         self.assertEqual(rows, [COLUMNS])
 
     def test_evaluation_row(self):
@@ -41,7 +41,7 @@ class TestRunLogger(unittest.TestCase):
             logger.add_train_return(10.0)
             logger.add_train_return(20.0)
             logger.log(1000, "bline", -5.0, -7.0, 0.01, False)
-        rows = self.read_csv(os.path.join(self.run_folder(), f"seed3_{TIMESTAMP}.csv"))
+        rows = self.read_csv(os.path.join(self.run_folder(), f"seed_3_{TIMESTAMP}.csv"))
         self.assertEqual(rows[1], ["1000", "bline", "-5.0", "-7.0", "15.0", "0.01", "0"])
 
     def test_log_episode_writes_file_and_moving_average(self):
@@ -49,7 +49,7 @@ class TestRunLogger(unittest.TestCase):
             logger.log_episode(100, -50.0)
             logger.log_episode(200, -30.0)
             self.assertEqual(logger.train_return_moving_average(), -40.0)
-        rows = self.read_csv(os.path.join(self.run_folder(), f"seed3_{TIMESTAMP}_episodes.csv"))
+        rows = self.read_csv(os.path.join(self.run_folder(), f"seed_3_{TIMESTAMP}_episodes.csv"))
         self.assertEqual(rows, [EPISODE_COLUMNS, ["100", "-50.0"], ["200", "-30.0"]])
 
     def test_moving_average_is_nan_without_episodes(self):
@@ -61,14 +61,14 @@ class TestRunLogger(unittest.TestCase):
         with self.make_logger() as logger:
             logger.event(1500, "switch", actual_step=1500)
             logger.event(1500, "boost_start", reason="known_switch")
-        with open(os.path.join(self.run_folder(), f"seed3_{TIMESTAMP}_events.jsonl")) as events_file:
+        with open(os.path.join(self.run_folder(), f"seed_3_{TIMESTAMP}_events.jsonl")) as events_file:
             events = [json.loads(line) for line in events_file]
         self.assertEqual(events[0], {"step": 1500, "name": "switch", "actual_step": 1500})
         self.assertEqual(events[1]["name"], "boost_start")
 
     def test_config_file(self):
         self.make_logger().close()
-        with open(os.path.join(self.run_folder(), f"seed3_{TIMESTAMP}_config.json")) as config_file:
+        with open(os.path.join(self.run_folder(), f"seed_3_{TIMESTAMP}_config.json")) as config_file:
             run_info = json.load(config_file)
         self.assertEqual(run_info["learner"], "ppo")
         self.assertEqual(run_info["condition"], "no_switch")
@@ -79,7 +79,7 @@ class TestRunLogger(unittest.TestCase):
 
     def test_tag_adds_a_folder_level(self):
         self.make_logger(tag="pilot_test").close()
-        self.assertTrue(os.path.isfile(os.path.join(self.run_folder("pilot_test"), f"seed3_{TIMESTAMP}.csv")))
+        self.assertTrue(os.path.isfile(os.path.join(self.run_folder("pilot_test"), f"seed_3_{TIMESTAMP}.csv")))
         self.assertFalse(os.path.exists(self.run_folder()))
 
     def test_same_run_twice_raises(self):

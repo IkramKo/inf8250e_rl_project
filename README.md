@@ -22,10 +22,10 @@ Files produced:
     results/logs/
     └── ppo/
         └── known_switch/
-            ├── seed0_20261209_101500.csv            one row per evaluation
-            ├── seed0_20261209_101500_episodes.csv   one row per finished training episode
-            ├── seed0_20261209_101500_events.jsonl   switch, detector alarms and boost events, one JSON per line
-            └── seed0_20261209_101500_config.json    every argument + learner hyperparameters
+            ├── seed_0_20261209_101500.csv            one row per evaluation
+            ├── seed_0_20261209_101500_episodes.csv   one row per finished training episode
+            ├── seed_0_20261209_101500_events.jsonl   switch, detector alarms and boost events, one JSON per line
+            └── seed_0_20261209_101500_config.json    every argument + learner hyperparameters
 
 The `trigger` condition (the boost starts when the change detector fires) also needs the detector parameters
 (chosen by the offline calibration):
@@ -44,12 +44,12 @@ Files produced (one set of four files per learner and seed):
     results/logs/
     ├── ppo/
     │   └── no_switch/
-    │       ├── seed0_20261209_101500.csv   (+ _episodes.csv, _events.jsonl, _config.json)
-    │       ├── seed1_20261209_101500.csv   (+ _episodes.csv, _events.jsonl, _config.json)
-    │       └── seed2_20261209_101500.csv   (+ _episodes.csv, _events.jsonl, _config.json)
+    │       ├── seed_0_20261209_101500.csv   (+ _episodes.csv, _events.jsonl, _config.json)
+    │       ├── seed_1_20261209_101500.csv   (+ _episodes.csv, _events.jsonl, _config.json)
+    │       └── seed_2_20261209_101500.csv   (+ _episodes.csv, _events.jsonl, _config.json)
     └── dqn/
         └── no_switch/
-            └── seed0_..., seed1_..., seed2_...   (same pattern)
+            └── seed_0_..., seed_1_..., seed_2_...   (same pattern)
 
 With `--attacker meander`, the condition (and the folder) is `no_switch_meander`.
 
@@ -68,10 +68,10 @@ Files produced (the tag adds one folder level between the learner and the condit
     └── ppo/
         └── pilot_test/
             └── no_switch/
-                ├── seed0_20261209_101500.csv
-                ├── seed0_20261209_101500_episodes.csv
-                ├── seed0_20261209_101500_events.jsonl
-                └── seed0_20261209_101500_config.json
+                ├── seed_0_20261209_101500.csv
+                ├── seed_0_20261209_101500_episodes.csv
+                ├── seed_0_20261209_101500_events.jsonl
+                └── seed_0_20261209_101500_config.json
 
 ### 4. A smoke test (does it run?)
 
@@ -119,4 +119,5 @@ offline, by replaying it with different parameters):
 For a `trigger` run, a `detector_alarm` event (with the episode return that fired it) comes just before
 the `boost_start` whose reason is `trigger`.
 
-**`_config.json`**: the learner, condition, seed, tag, description, start time, and the full set of arguments and hyperparameters, so any run can be reproduced from its own folder.
+**`_config.json`**: the learner, condition, seed, tag, description, start time, and the full set of arguments
+and hyperparameters, so any run can be reproduced from its own folder.
