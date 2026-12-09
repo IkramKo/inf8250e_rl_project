@@ -1,14 +1,14 @@
 # Setup env
-Clone with `git clone --recurse-submodules git@github.com:IkramKo/inf8250e_rl_project.git` in order to also clone the cyborg submodule.  
+Clone with `git clone --recurse-submodules git@github.com:IkramKo/inf8250e_rl_project.git` in order to also clone the cyborg submodule.
 
 If you dont use ssh run `git clone --recurse-submodules https://github.com/IkramKo/inf8250e_rl_project.git`.
 
 # Running an experiment and where the output goes
 
-Run everything from the project root. Each run writes three files, named with the seed and the start time
+Run everything from the project root. Each run writes four files, named with the seed and the start time
 (`YYYYmmdd_HHMMSS`).
 
-**The commands below areexamples. Most of the args used in them are good, except seeds; in real final runs for the report we would use 10 seeds (0 to 9). Keep in mind when copy/pasting the commands.**
+**The commands below are examples. Most of the args used in them are good, except seeds; in real final runs for the report we would use 10 seeds (0 to 9). Keep in mind when copy/pasting the commands.**
 
 ### 1. A final run (used in the report)
 
@@ -22,26 +22,34 @@ Files produced:
     results/logs/
     └── ppo/
         └── known_switch/
-            ├── seed_0_20261209_101500.csv            one row per evaluation
-            ├── seed_0_20261209_101500_events.jsonl   switch and boost events, one JSON per line
-            └── seed_0_20261209_101500_config.json    every argument + learner hyperparameters
+            ├── seed0_20261209_101500.csv            one row per evaluation
+            ├── seed0_20261209_101500_episodes.csv   one row per finished training episode
+            ├── seed0_20261209_101500_events.jsonl   switch, detector alarms and boost events, one JSON per line
+            └── seed0_20261209_101500_config.json    every argument + learner hyperparameters
+
+The `trigger` condition (the boost starts when the change detector fires) also needs the detector parameters
+(chosen by the offline calibration):
+
+    python -m experiments.learners.train_ppo --condition trigger --seed 0 \
+        --switch-step 100000 --total-steps 200000 --eval-every 5000 --eval-episodes 20 \
+        --detector-delta <delta> --detector-threshold <threshold>
 
 ### 2. The no_switch control runs (noise), several seeds and learners at once
 
     python -m experiments.noise_baseline --learners ppo dqn --seeds 0 1 2 --workers 6 \
         --total-steps 200000 --eval-every 5000 --eval-episodes 20
 
-Files produced (one set of three files per learner and seed):
+Files produced (one set of four files per learner and seed):
 
     results/logs/
     ├── ppo/
     │   └── no_switch/
-    │       ├── seed_0_20261209_101500.csv   (+ _events.jsonl, _config.json)
-    │       ├── seed_1_20261209_101500.csv   (+ _events.jsonl, _config.json)
-    │       └── seed_2_20261209_101500.csv   (+ _events.jsonl, _config.json)
+    │       ├── seed0_20261209_101500.csv   (+ _episodes.csv, _events.jsonl, _config.json)
+    │       ├── seed1_20261209_101500.csv   (+ _episodes.csv, _events.jsonl, _config.json)
+    │       └── seed2_20261209_101500.csv   (+ _episodes.csv, _events.jsonl, _config.json)
     └── dqn/
         └── no_switch/
-            └── seed_0_..., seed_1_..., seed_2_...   (same pattern)
+            └── seed0_..., seed1_..., seed2_...   (same pattern)
 
 With `--attacker meander`, the condition (and the folder) is `no_switch_meander`.
 
@@ -60,9 +68,10 @@ Files produced (the tag adds one folder level between the learner and the condit
     └── ppo/
         └── pilot_test/
             └── no_switch/
-                ├── seed_0_20261209_101500.csv
-                ├── seed_0_20261209_101500_events.jsonl
-                └── seed_0_20261209_101500_config.json
+                ├── seed0_20261209_101500.csv
+                ├── seed0_20261209_101500_episodes.csv
+                ├── seed0_20261209_101500_events.jsonl
+                └── seed0_20261209_101500_config.json
 
 ### 4. A smoke test (does it run?)
 
@@ -81,7 +90,7 @@ Files go to `/tmp/ppo_smoke/ppo/no_switch/` (not kept).
 - `--root` defaults to `results/logs` at the project root, wherever you launch from.
 - `--tag` is for pilots only. `--description` is free text saved in the config file (not in the folder name).
 
-### What the three files contain
+### What the four files contain
 
 **`.csv`**: one row per evaluation (every `--eval-every` steps, plus one at step 0):
 
@@ -94,11 +103,20 @@ Files go to `/tmp/ppo_smoke/ppo/no_switch/` (not kept).
 greedy policy against each attacker. `explore_param` is `ent_coef` (PPO) or epsilon (DQN).
 `boost_active` is 1 while an exploration boost is on.
 
+**`_episodes.csv`**: the return of every finished training episode (used to calibrate the change detector
+offline, by replaying it with different parameters):
+
+    step,episode_return
+    100,-1043.0
+    200,-987.5
+
 **`_events.jsonl`**: one JSON object per line. Empty for `no_switch` runs. For a `known_switch` run:
 
     {"step": 1500, "name": "switch", "actual_step": 1500, "from_attacker": "bline", "to_attacker": "meander"}
     {"step": 1500, "name": "boost_start", "reason": "known_switch", "boost_value": 0.05, "boost_steps": 1000}
     {"step": 2500, "name": "boost_end"}
 
-**`_config.json`**: the learner, condition, seed, tag, description, start time, and the full set of arguments
-and hyperparameters, so any run can be reproduced from its own folder.
+For a `trigger` run, a `detector_alarm` event (with the episode return that fired it) comes just before
+the `boost_start` whose reason is `trigger`.
+
+**`_config.json`**: the learner, condition, seed, tag, description, start time, and the full set of arguments and hyperparameters, so any run can be reproduced from its own folder.
