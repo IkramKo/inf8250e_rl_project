@@ -1,0 +1,13 @@
+{"step": 30000, "name": "boost_start", "reason": "restart", "boost_value": 0.5, "boost_steps": 2000}
+{"step": 32000, "name": "boost_end"}
+{"step": 60000, "name": "boost_start", "reason": "restart", "boost_value": 0.5, "boost_steps": 2000}
+{"step": 62000, "name": "boost_end"}
+{"step": 90000, "name": "boost_start", "reason": "restart", "boost_value": 0.5, "boost_steps": 2000}
+{"step": 92000, "name": "boost_end"}
+{"step": 100000, "name": "switch", "actual_step": 100000, "from_attacker": "bline", "to_attacker": "meander"}
+{"step": 120000, "name": "boost_start", "reason": "restart", "boost_value": 0.5, "boost_steps": 2000}
+{"step": 122000, "name": "boost_end"}
+{"step": 150000, "name": "boost_start", "reason": "restart", "boost_value": 0.5, "boost_steps": 2000}
+{"step": 152000, "name": "boost_end"}
+{"step": 180000, "name": "boost_start", "reason": "restart", "boost_value": 0.5, "boost_steps": 2000}
+{"step": 182000, "name": "boost_end"}

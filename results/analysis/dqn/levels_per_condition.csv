@@ -1,0 +1,35 @@
+metric,condition,n,mean,std,se,ci95_low,ci95_high
+final level vs meander,no_switch,10,-396.3,126.5,40.0,-480.3,-344.4
+final level vs meander,const,10,-247.5,44.8,14.2,-272.1,-220.0
+final level vs meander,known_switch,10,-243.4,18.6,5.9,-252.8,-231.1
+final level vs meander,restart,10,-229.7,27.2,8.6,-245.3,-213.6
+final level vs meander,trigger,10,-237.6,28.6,9.0,-255.5,-222.0
+post-switch mean vs meander,no_switch,10,-411.3,112.2,35.5,-486.6,-362.8
+post-switch mean vs meander,const,10,-277.9,20.6,6.5,-289.6,-265.2
+post-switch mean vs meander,known_switch,10,-277.9,16.5,5.2,-286.8,-267.4
+post-switch mean vs meander,restart,10,-276.9,24.0,7.6,-291.1,-262.9
+post-switch mean vs meander,trigger,10,-279.4,16.1,5.1,-289.0,-270.1
+early post-switch vs meander,no_switch,10,-415.6,130.8,41.4,-502.3,-363.2
+early post-switch vs meander,const,10,-307.8,24.3,7.7,-322.2,-293.7
+early post-switch vs meander,known_switch,10,-333.9,42.2,13.3,-360.4,-311.8
+early post-switch vs meander,restart,10,-333.8,33.4,10.6,-354.7,-315.5
+early post-switch vs meander,trigger,10,-325.8,31.3,9.9,-344.5,-307.8
+final level vs bline,no_switch,10,-137.9,24.5,7.8,-152.9,-123.7
+final level vs bline,const,10,-172.2,31.7,10.0,-192.1,-154.9
+final level vs bline,known_switch,10,-161.5,31.4,9.9,-179.5,-143.1
+final level vs bline,restart,10,-173.5,54.8,17.3,-207.6,-143.9
+final level vs bline,trigger,10,-142.7,18.7,5.9,-153.7,-131.9
+post-switch mean vs bline,no_switch,10,-160.4,9.1,2.9,-166.1,-155.5
+post-switch mean vs bline,const,10,-177.2,17.2,5.4,-188.2,-168.0
+post-switch mean vs bline,known_switch,10,-172.4,14.8,4.7,-181.2,-163.9
+post-switch mean vs bline,restart,10,-173.0,19.3,6.1,-184.1,-161.4
+post-switch mean vs bline,trigger,10,-170.5,13.3,4.2,-178.8,-163.3
+early post-switch vs bline,no_switch,10,-186.0,26.5,8.4,-202.2,-171.5
+early post-switch vs bline,const,10,-183.9,25.9,8.2,-199.0,-168.9
+early post-switch vs bline,known_switch,10,-177.1,20.5,6.5,-188.5,-164.2
+early post-switch vs bline,restart,10,-183.5,33.6,10.6,-204.0,-165.3
+early post-switch vs bline,trigger,10,-187.6,23.2,7.3,-200.9,-174.0
+recovery time vs meander (steps),const,10,40600.0,29590.5,9357.4,24200.0,59000.0
+recovery time vs meander (steps),known_switch,10,40200.0,16423.6,5193.6,31000.0,50400.0
+recovery time vs meander (steps),restart,10,49600.0,31394.3,9927.7,32200.0,69000.0
+recovery time vs meander (steps),trigger,10,41000.0,15556.3,4919.3,32000.0,50200.0

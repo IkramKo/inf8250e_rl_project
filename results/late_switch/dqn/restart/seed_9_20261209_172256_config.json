@@ -1,0 +1,44 @@
+{
+  "learner": "dqn",
+  "condition": "restart",
+  "seed": 9,
+  "tag": null,
+  "description": "",
+  "started_at": "2026-12-09T17:22:56",
+  "config": {
+    "condition": "restart",
+    "seed": 9,
+    "attacker": "bline",
+    "switch_to": "meander",
+    "switch_step": 100000,
+    "total_steps": 200000,
+    "eval_every": 2000,
+    "eval_episodes": 10,
+    "eval_seed": 12345,
+    "epsilon": 0.05,
+    "boost_epsilon": 0.5,
+    "boost_steps": 2000,
+    "restart_every": 30000,
+    "detector_delta": null,
+    "detector_threshold": null,
+    "detector_start_step": 0,
+    "root": "results/late_switch",
+    "tag": null,
+    "description": "",
+    "dqn_kwargs": {
+      "learning_rate": 0.001,
+      "buffer_size": 50000,
+      "learning_starts": 1000,
+      "batch_size": 64,
+      "gamma": 0.99,
+      "train_freq": 4,
+      "target_update_interval": 1000,
+      "policy_kwargs": {
+        "net_arch": [
+          64,
+          64
+        ]
+      }
+    }
+  }
+}

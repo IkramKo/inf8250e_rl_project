@@ -1,0 +1,7 @@
+{"step": 100000, "name": "switch", "actual_step": 100000, "from_attacker": "bline", "to_attacker": "meander"}
+{"step": 100500, "name": "detector_alarm", "episode_return": -866.6}
+{"step": 100500, "name": "boost_start", "reason": "trigger", "boost_value": 0.5, "boost_steps": 2000}
+{"step": 102500, "name": "boost_end"}
+{"step": 143100, "name": "detector_alarm", "episode_return": -473.8}
+{"step": 143100, "name": "boost_start", "reason": "trigger", "boost_value": 0.5, "boost_steps": 2000}
+{"step": 145100, "name": "boost_end"}
